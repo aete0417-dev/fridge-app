@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Param & Asher: Refrigerater </title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Pretendard:wght@400;700;900&display=swap');
+
+        :root {
+            --metal: #cbd5e1;
+            --accent: #2563eb;
+            --param-y: #fef08a;
+            --asher-p: #fecaca;
+            --edit-blue: #dbeafe;
+        }
+
+        body { font-family: 'Pretendard', sans-serif; background: #f1f5f9; margin: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+
+        /* Navigation */
+        nav { background: #0f172a; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; color: white; z-index: 1000; }
+        .nav-btns { display: flex; gap: 10px; }
+        nav button { background: #1e293b; color: #94a3b8; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        nav button.active { background: var(--accent); color: white; }
+
+        .view { display: none; flex: 1; padding: 20px; gap: 20px; justify-content: center; align-items: flex-start; overflow-y: auto; }
+        .view.active { display: flex; }
+
+        /* Fridge UI */
+        .fridge {
+            width: 750px; height: 750px; background: white; border: 15px solid var(--metal); border-radius: 60px 60px 10px 10px;
+            display: flex; position: relative; box-shadow: 0 40px 100px rgba(0,0,0,0.1); flex-shrink: 0;
+        }
+        .fridge::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 10px; background: var(--metal); }
+
+        .chamber { flex: 1; padding: 25px; display: flex; flex-direction: column; }
+        .shelf { flex: 1; border-bottom: 2px solid #f1f5f9; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px; padding: 12px 0; }
+
+        /* Food Card */
+        .food-item {
+            background: white; border: 1px solid #e2e8f0; border-radius: 15px; padding: 8px;
+            width: 70px; text-align: center; cursor: pointer; transition: 0.2s;
+        }
+        .food-item:hover { transform: translateY(-3px); border-color: var(--accent); }
+        .food-item .emoji { font-size: 28px; display: block; }
+        .food-item .name { font-size: 10px; font-weight: 800; color: #334155; margin-top: 5px; word-break: keep-all; line-height: 1.1; }
+
+        /* Post-it */
+        .memo-area { width: 220px; height: 100%; display: flex; flex-direction: column; align-items: center; }
+        .post-it-stack { position: relative; width: 100%; height: 400px; cursor: pointer; }
+        .post-it {
+            position: absolute; width: 180px; min-height: 180px; padding: 20px;
+            font-family: 'Nanum Pen Script', cursive; font-size: 24px; line-height: 1.2;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.1); border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none; box-sizing: border-box;
+        }
+
+        /* Admin UI */
+        .admin-wrap { display: flex; gap: 20px; width: 1100px; justify-content: center; }
+        .admin-card { background: white; padding: 25px; border-radius: 25px; width: 350px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        .scroll-list { max-height: 300px; overflow-y: auto; margin-top: 15px; border-top: 1px solid #eee; }
+        .list-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #f9fafb; font-size: 12px; }
+        
+        .btn-sm { padding: 4px 8px; border-radius: 6px; cursor: pointer; font-weight: bold; border: none; font-size: 11px; }
+        .btn-edit { background: #dbeafe; color: #1e40af; margin-right: 4px; }
+        .btn-del { background: #fee2e2; color: #dc2626; }
+
+        input, textarea, select { width: 100%; padding: 10px; margin: 6px 0; border: 1px solid #ddd; border-radius: 10px; font-family: inherit; box-sizing: border-box; }
+        .btn-full { width: 100%; padding: 12px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; background: var(--accent); color: white; margin-top: 5px; }
+
+        /* Modal */
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 2000; backdrop-filter: blur(5px); }
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 40px; border-radius: 40px; z-index: 2100; width: 400px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div style="font-weight:900;">PARAM & ASHER: Refrigerater
+    <div class="nav-btns">
+        <button id="nav-main" class="active" onclick="showView('main')">냉장고 모니터링</button>
+        <button id="nav-admin" onclick="showView('admin')">시스템 관리</button>
+    </div>
+</nav>
+
+<div id="view-main" class="view active">
+    <div class="memo-area">
+        <div style="font-weight:900; color:#94a3b8; margin-bottom:10px; font-size:12px;">PARAM'S DESK</div>
+        <div id="stack-param" class="post-it-stack" onclick="cycleMemos('param')"></div>
+    </div>
+
+    <div class="fridge">
+        <div class="chamber"><div class="shelf" id="shelf-ref1"></div><div class="shelf" id="shelf-ref2"></div></div>
+        <div class="chamber"><div class="shelf" id="shelf-fre1"></div><div class="shelf" id="shelf-fre2"></div></div>
+    </div>
+
+    <div class="memo-area">
+        <div style="font-weight:900; color:#94a3b8; margin-bottom:10px; font-size:12px;">ASHER'S DESK</div>
+        <div id="stack-asher" class="post-it-stack" onclick="cycleMemos('asher')"></div>
+    </div>
+</div>
+
+<div id="view-login" class="view" style="align-items:center;">
+    <div class="admin-card" style="text-align:center;">
+        <h2>ADMIN LOGIN</h2>
+        <input type="password" id="pw" placeholder="Password">
+        <button class="btn-full" onclick="auth()">ACCESS</button>
+    </div>
+</div>
+
+<div id="view-admin" class="view">
+    <div class="admin-wrap">
+        <div class="admin-card">
+            <h3>📝 포스트잇</h3>
+            <select id="memo-user"><option value="param">파람</option><option value="asher">애셔</option></select>
+            <textarea id="memo-txt" rows="3" placeholder="메시지..."></textarea>
+            <button class="btn-full" style="background:#10b981;" onclick="pushMemo()">부착하기</button>
+            <div class="scroll-list" id="memo-manage-list"></div>
+        </div>
+
+        <div class="admin-card">
+            <h3 id="food-form-title">🍱 품목 추가/수정</h3>
+            <input type="hidden" id="f-id">
+            <input type="text" id="f-name" placeholder="품목명">
+            <input type="text" id="f-emoji" placeholder="이모지">
+            <textarea id="f-desc" rows="5" placeholder="원문 설명"></textarea>
+            <select id="f-shelf">
+                <option value="ref1">냉장 1단</option><option value="ref2">냉장 2단</option>
+                <option value="fre1">냉동 1단</option><option value="fre2">냉동 2단</option>
+            </select>
+            <button class="btn-full" id="f-submit-btn" onclick="pushFood()">시스템 등록</button>
+            <button class="btn-full" id="f-cancel-btn" style="display:none; background:#64748b;" onclick="resetFoodForm()">취소</button>
+        </div>
+
+        <div class="admin-card">
+            <h3>📋 현재 품목 리스트</h3>
+            <div class="scroll-list" id="food-manage-list"></div>
+        </div>
+    </div>
+</div>
+
+<div class="overlay" onclick="closeModal()"></div>
+<div class="modal" id="modal">
+    <div id="m-emoji" style="font-size:80px; text-align:center;"></div>
+    <h2 id="m-title" style="text-align:center; margin:10px 0;"></h2>
+    <div style="background:#f8fafc; padding:25px; border-radius:25px; line-height:1.7; color:#475569; font-size:15px;" id="m-desc"></div>
+</div>
+
+<script>
+    // 초기 데이터 (사용자 제공 원문)
+    const initialFoods = [
+        { id: 1, name: '엄마표 멸치볶음', emoji: '🍱', shelf: 'ref1', desc: '한국의 전형적인 가정집 밑반찬으로, 올리고당이 넉넉히 들어가 멸치들이 서로 끈끈하게 뭉쳐 있다. 뚜껑을 열면 고소한 참기름 냄새가 진동한다. 애셔가 과자인 줄 알고 집어먹다 걸려 파람에게 한소리를 들었던 비운의 반찬이다.' },
+        { id: 2, name: '고추장 진미채 볶음', emoji: '🥘', shelf: 'ref1', desc: '새빨간 고추장 양념이 진득하게 배어 있는 진미채다. 적당히 매콤하고 쫄깃한 식감 덕분에 파람이 가장 아끼는 반찬 중 하나다. 애셔에게는 다소 매운 편이라 자주 손대지 못하지만, 파람은 스트레스를 받을 때마다 이 진미채를 꺼내 하얀 쌀밥과 함께 먹으며 마음을 달랜다. 반찬통 바닥에 양념이 자작하게 깔려 있다.' },
+        { id: 3, name: '퀴노아 치킨 샐러드', emoji: '🥗', shelf: 'ref1', desc: '건강을 생각해서 구매했지만 소스만 뿌려진 채 며칠째 방치 중이다. 양상추 끝부분이 살짝 갈변하기 시작했으며, 퀴노아 알갱이들이 용기 바닥에 흩어져 있다. 신선함이 생명인 제품이라 냉장고 입구 쪽에 아슬아슬하게 놓여 있다.' },
+        { id: 4, name: '동물복지 유정란 (10구)', emoji: '🥚', shelf: 'ref1', desc: '아침 식사 대용이나 라면 토핑으로 사용되는 필수 식재료다. 현재 3알만 남아서 빈자리가 휑하게 느껴진다. 파람은 계란 프라이를 할 때 노른자를 터뜨리지 않는 반숙을 선호하고, 애셔는 완숙을 선호해서 가끔 요리할 때 실랑이가 벌어진다.' },
+        { id: 5, name: '포기김치 (작은 용기)', emoji: '🥫', shelf: 'ref1', desc: '적당히 익어서 새콤한 냄새가 감도는 김치다. 찌개를 끓이기에는 양이 조금 부족하고, 밥 반찬으로 곁들이기에 딱 좋은 숙성 상태를 유지하고 있다. 애셔는 처음엔 김치 냄새를 낯설어했지만, 이제는 파람이 김치볶음밥을 해줄 때마다 옆에서 김치를 하나씩 집어 먹을 정도로 한국 입맛에 적응한 모습을 보여준다.' },
+        { id: 6, name: '서울우유 저지방', emoji: '🥛', shelf: 'ref2', desc: '우유 갑 입구가 애셔의 서툰 손길로 인해 너덜너덜하게 뜯겨 있다. 애셔가 매일 아침 시리얼을 먹을 때 사용하는 주식이며, 유통기한이 2일 정도 남았다. 파람은 가끔 이 우유를 빌려 콜드브루와 섞어 라떼를 만들어 마신다.' },
+        { id: 7, name: '커스터드 푸딩 (3개입 세트)', emoji: '🍮', shelf: 'ref2', desc: '애셔가 편의점에서 2+1 행사 때 사 온 달콤한 디저트다. 부드러운 커스터드 위에 쌉싸름한 카라멜 시럽이 얹어져 있다. 원래 3개가 들어있어야 하지만, 파람이 어제 야근 후 돌아와 하나를 먹어버리는 바람에 현재 2개만 남았다. 애셔는 파람이 푸딩을 먹었다는 사실을 알면 내심 기뻐하며 다음번에 또 사 올 준비를 할 것이다.' },
+        { id: 8, name: '드링킹 요구르트 복숭아맛', emoji: '🥤', shelf: 'ref2', desc: '달콤하고 걸쭉한 복숭아 맛 요거트로, 애셔의 고정 픽이다. 빨대를 꽂아 마시는 타입이지만 애셔는 가끔 뚜껑을 통째로 열어 들이켜기도 한다. 입구 주변에 마른 요거트 자국이 살짝 남아 있는 것으로 보아 오늘 아침 급하게 마신 듯하다.' },
+        { id: 9, name: '치즈 체다 슬라이스', emoji: '🧀', shelf: 'ref2', desc: '샌드위치에 넣어 먹거나 떡볶이 위에 올리는 용도로 구비되어 있다. 낱개 포장된 치즈들이 비닐 팩 안에 가지런히 담겨 있다. 파람은 치즈의 짠맛을 별로 좋아하지 않지만, 애셔는 거의 모든 음식에 치즈를 한 장씩 올려 먹는 습관이 있다. 애셔가 치즈를 꺼내다가 비닐 하나를 바닥에 떨어뜨린 흔적이 냉장고 구석에 남아 있다.' },
+        { id: 10, name: '낱개 포장 세척 사과', emoji: '🍎', shelf: 'ref2', desc: '껍질째 먹을 수 있도록 개별 포장된 신선한 사과다. 아침마다 사과를 먹자는 애셔의 제안으로 박스째 샀다가 이제 마지막 5알만 남았다.' },
+        { id: 11, name: '배스킨라빈스 (민트초코)', emoji: '🍦', shelf: 'fre1', desc: '냉동실 문을 열자마자 강렬한 민트 향을 내뿜는 주인공이다. 파람은 “치약을 왜 돈 주고 사 먹냐”며 경악하지만, 애셔는 굴하지 않고 매일 밤 한두 숟가락씩 떠먹는다. 초코칩이 콕콕 박힌 푸른 빛의 아이스크림이 꽝꽝 얼어붙어 있는 상태다.' },
+        { id: 12, name: '하겐다즈 바닐라 미니컵', emoji: '🍦', shelf: 'fre1', desc: "민초를 거부하는 파람을 위해 애셔가 사다 둔 조공용 간식이다. 작고 귀여운 용기에 담긴 진한 바닐라 맛은 하나씩 꺼내 먹기에 딱 좋다. 뚜껑 위에는 ‘파람 꺼’라고 귀여운 글씨로 적힌 스티커가 붙어 있다." },
+        { id: 13, name: '사각 얼음 트레이 (30구)', emoji: '🧊', shelf: 'fre1', desc: '파람의 콜드브루를 위해 항상 가득 차 있어야 하는 얼음 틀이다. 하지만 누군가 얼음만 빼 먹고 물을 채워 넣지 않아 현재 텅 비어 있는 칸이 절반 이상이다. 얼음 알갱이들이 바닥에 조금 남아서 서로 달라붙어 있는 채로 방치되어 있다.' },
+        { id: 14, name: '쿨피스 파인애플맛 (얼린 것)', emoji: '🍹', shelf: 'fre1', desc: '매운 음식을 먹고 나서 입가심하기 위해 일부러 냉동실에 넣어 얼린 제품이다. 숟가락으로 박박 긁어 먹으면 셔벗 같은 식감을 즐길 수 있다. 애셔가 한국 친구에게 배운 얼려 먹는 꿀팁을 직접 실천 중인 아이템이다. 종이 팩이 얼음 때문에 빵빵하게 부풀어 올라 있다.' },
+        { id: 15, name: '허쉬 초코바', emoji: '🍫', shelf: 'fre1', desc: '당 충전이 시급할 때를 대비한 애셔의 비상식량이다. 초콜릿 코팅이 두껍게 입혀진 막대 아이스크림으로, 한 입 베어 물면 오독거리는 식감이 일품이다. 현재 2개만 남아서 냉동실 구석에 외롭게 놓여 있다. 파람은 너무 달다며 피하지만, 애셔는 이 초코바가 세상에서 가장 완벽한 야식이라고 굳게 믿으며 아껴 먹는 중이다.' },
+        { id: 16, name: '비비고 왕교자', emoji: '🥟', shelf: 'fre2', desc: '두 사람의 밤을 책임지는 가장 든든한 아군이다. 지퍼백 입구가 파란색 집게로 꼼꼼하게 집혀 있으며, 내용물은 절반 정도 남아 있다. 에어프라이어에 돌리거나 라면에 넣어 먹는 등 활용도가 매우 높다. 만두피 사이로 비치는 꽉 찬 속이 얼어붙은 상태에서도 먹음직스러워 보인다.' },
+        { id: 17, name: '냉동 새우볶음밥', emoji: '🍚', shelf: 'fre2', desc: '요리하기 귀찮은 주말 점심, 전자레인지에 4분만 돌리면 완성되는 간편식이다. 통통한 새우가 생각보다 많이 들어 있어 애셔가 무척 좋아한다. 비닐 포장지 겉면에 조리 방법이 상세히 적혀 있지만 이미 외울 정도로 자주 해 먹어 숙달된 상태다.' },
+        { id: 18, name: '호주산 소고기 등심', emoji: '🥩', shelf: 'fre2', desc: '꽝꽝 얼어 있어 돌처럼 딱딱하지만, 해동 후 파람의 손길을 거치면 육즙 가득한 요리로 변한다. 애셔는 이 고기가 냉장고에 들어온 날부터 언제 구워줄 거냐며 파람을 졸졸 따라다닌다. 진공 포장지 안으로 선홍빛 고기 결이 선명하게 비쳐 보여 식욕을 자극한다.' },
+        { id: 19, name: '냉동 블루베리', emoji: '🫐', shelf: 'fre2', desc: '지퍼백을 열 때마다 상큼한 향이 퍼지며, 보랏빛 알갱이들이 서로 굴러다니는 소리가 난다. 봉투 입구에 블루베리 과즙이 살짝 묻어 있어 보라색으로 물들어 있다.' },
+        { id: 20, name: '냉동 프레즐', emoji: '🥨', shelf: 'fre2', desc: '오븐에 살짝 구우면 갓 구운 빵처럼 쫄깃해지는 간식이다. 굵은 소금이 겉면에 박혀 있어 짭짤한 맛이 일품이다. 현재 3개만 남았으며, 파람은 이 프레즐을 맥주 안주로 탐내고 있다. 애셔는 이 귀한 프레즐을 파람과 나눠 먹을지 혼자 다 먹을지 매일 고민한다.' }
+    ];
+
+    let foods = JSON.parse(localStorage.getItem('v13_f')) || initialFoods;
+    let memos = JSON.parse(localStorage.getItem('v13_m')) || [
+        {id: 1, user:'param', txt:'멸치볶음 그냥 먹지 마라 - 파람'},
+        {id: 2, user:'asher', txt:'반찬투정 안할게! 밥이랑 먹을게 ㅎㅎ - 애셔'}
+    ];
+    let isAuthed = false;
+    let stackOffsets = { param: 0, asher: 0 };
+
+    function showView(v) {
+        document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+        if(v === 'admin' && !isAuthed) {
+            document.getElementById('view-login').classList.add('active');
+            document.getElementById('nav-admin').classList.add('active');
+        } else {
+            document.getElementById('view-'+v).classList.add('active');
+            document.getElementById('nav-'+v).classList.add('active');
+        }
+        render();
+    }
+
+    function auth() {
+        if(document.getElementById('pw').value === '1234') { isAuthed = true; showView('admin'); }
+        else alert('비밀번호 오류');
+    }
+
+    function render() {
+        // 냉장고 선반 렌더링
+        ['ref1','ref2','fre1','fre2'].forEach(s => document.getElementById('shelf-'+s).innerHTML = '');
+        foods.forEach(f => {
+            const d = document.createElement('div');
+            d.className = 'food-item';
+            d.innerHTML = `<span class="emoji">${f.emoji}</span><span class="name">${f.name}</span>`;
+            d.onclick = () => showDetail(f);
+            document.getElementById('shelf-'+f.shelf).appendChild(d);
+        });
+
+        // 포스트잇 렌더링
+        renderStack('param');
+        renderStack('asher');
+
+        // 관리자용 리스트 렌더링
+        if(isAuthed) {
+            document.getElementById('memo-manage-list').innerHTML = memos.map(m => `
+                <div class="list-row">
+                    <span><b>[${m.user}]</b> ${m.txt.substring(0, 10)}...</span>
+                    <button class="btn-sm btn-del" onclick="deleteMemo(${m.id})">삭제</button>
+                </div>
+            `).join('');
+
+            document.getElementById('food-manage-list').innerHTML = foods.map(f => `
+                <div class="list-row">
+                    <span>${f.emoji} ${f.name}</span>
+                    <div>
+                        <button class="btn-sm btn-edit" onclick="editFoodForm(${f.id})">수정</button>
+                        <button class="btn-sm btn-del" onclick="deleteFood(${f.id})">삭제</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        localStorage.setItem('v13_f', JSON.stringify(foods));
+        localStorage.setItem('v13_m', JSON.stringify(memos));
+    }
+
+    function renderStack(user) {
+        const stack = document.getElementById('stack-' + user);
+        stack.innerHTML = '';
+        const userMemos = memos.filter(m => m.user === user);
+        userMemos.forEach((m, i) => {
+            const div = document.createElement('div');
+            div.className = 'post-it';
+            div.innerText = m.txt;
+            div.style.background = m.user === 'param' ? 'var(--param-y)' : 'var(--asher-p)';
+            const displayIndex = (i + stackOffsets[user]) % userMemos.length;
+            div.style.zIndex = displayIndex;
+            div.style.top = (displayIndex * 5) + 'px';
+            div.style.left = (displayIndex * 5) + 'px';
+            div.style.transform = `rotate(${(i%2==0?-2:2)+(i*0.3)}deg)`;
+            div.style.opacity = displayIndex === userMemos.length - 1 ? "1" : "0.7";
+            stack.appendChild(div);
+        });
+    }
+
+    function cycleMemos(user) {
+        const count = memos.filter(m => m.user === user).length;
+        if(count > 1) {
+            stackOffsets[user] = (stackOffsets[user] + 1) % count;
+            renderStack(user);
+        }
+    }
+
+    // 푸드 수정 폼 호출
+    function editFoodForm(id) {
+        const f = foods.find(food => food.id === id);
+        if(!f) return;
+        document.getElementById('f-id').value = f.id;
+        document.getElementById('f-name').value = f.name;
+        document.getElementById('f-emoji').value = f.emoji;
+        document.getElementById('f-desc').value = f.desc;
+        document.getElementById('f-shelf').value = f.shelf;
+        
+        document.getElementById('food-form-title').innerText = "🍱 품목 수정 중...";
+        document.getElementById('f-submit-btn').innerText = "데이터 업데이트";
+        document.getElementById('f-cancel-btn').style.display = "block";
+    }
+
+    function resetFoodForm() {
+        document.getElementById('f-id').value = "";
+        document.getElementById('f-name').value = "";
+        document.getElementById('f-emoji').value = "";
+        document.getElementById('f-desc').value = "";
+        document.getElementById('food-form-title').innerText = "🍱 품목 추가/수정";
+        document.getElementById('f-submit-btn').innerText = "시스템 등록";
+        document.getElementById('f-cancel-btn').style.display = "none";
+    }
+
+    function pushFood() {
+        const id = document.getElementById('f-id').value;
+        const name = document.getElementById('f-name').value;
+        const emoji = document.getElementById('f-emoji').value;
+        const desc = document.getElementById('f-desc').value;
+        const shelf = document.getElementById('f-shelf').value;
+
+        if(!name || !desc) return alert("이름과 설명을 입력하세요.");
+
+        if(id) { // 수정
+            const idx = foods.findIndex(f => f.id == id);
+            foods[idx] = { id: Number(id), name, emoji, desc, shelf };
+            alert("수정 완료!");
+        } else { // 신규
+            foods.push({ id: Date.now(), name, emoji: emoji||'📦', desc, shelf });
+            alert("등록 완료!");
+        }
+        resetFoodForm();
+        render();
+    }
+
+    function deleteFood(id) {
+        if(confirm("이 품목을 삭제할까요?")) {
+            foods = foods.filter(f => f.id !== id);
+            render();
+        }
+    }
+
+    function pushMemo() {
+        const user = document.getElementById('memo-user').value;
+        const txt = document.getElementById('memo-txt').value;
+        if(txt) {
+            memos.push({ id: Date.now(), user, txt });
+            render();
+            document.getElementById('memo-txt').value = '';
+        }
+    }
+
+    function deleteMemo(id) {
+        memos = memos.filter(m => m.id !== id);
+        render();
+    }
+
+    function showDetail(f) {
+        document.getElementById('m-emoji').innerText = f.emoji;
+        document.getElementById('m-title').innerText = f.name;
+        document.getElementById('m-desc').innerText = f.desc;
+        document.querySelector('.overlay').style.display = 'block';
+        document.getElementById('modal').style.display = 'block';
+    }
+
+    function closeModal() {
+        document.querySelector('.overlay').style.display = 'none';
+        document.getElementById('modal').style.display = 'none';
+    }
+
+    render();
+</script>
+</body>
+</html>
+
